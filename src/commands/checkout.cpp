@@ -1,12 +1,53 @@
 #include "../repository.h"
-#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 
-namespace fs = std::filesystem;
+std::string readObject(
+    const std::string &objectsDir,
+    const std::string &hash)
+{
+    if (hash.length() < 2)
+    {
+        return "";
+    }
 
-void checkoutCommand(const std::string &branch)
+    std::string filePath =
+        objectsDir + "/" +
+        hash.substr(0, 2) + "/" +
+        hash.substr(2);
+
+    std::ifstream file(
+        filePath,
+        std::ios::binary);
+
+    if (!file)
+    {
+        return "";
+    }
+
+    return std::string(
+        (std::istreambuf_iterator<char>(file)),
+        std::istreambuf_iterator<char>());
+}
+
+std::string getObjectContent(
+    const std::string &object)
+{
+    std::size_t separator =
+        object.find('\0');
+
+    if (separator == std::string::npos)
+    {
+        return "";
+    }
+
+    return object.substr(separator + 1);
+}
+
+void checkoutCommand(
+    const std::string &branch)
 {
     Repository repo(".");
 
@@ -16,21 +57,142 @@ void checkoutCommand(const std::string &branch)
         return;
     }
 
-    fs::path refPath =
-        fs::path(repo.getGitDir()) /
-        "refs" /
-        "heads" /
+    std::string refPath =
+        repo.getGitDir() +
+        "/refs/heads/" +
         branch;
 
-    if (!fs::exists(refPath))
+    std::ifstream refFile(refPath);
+
+    if (!refFile)
     {
-        std::cerr << "Error: branch '" << branch
+        std::cerr << "Error: branch '"
+                  << branch
                   << "' does not exist.\n";
         return;
     }
 
+    std::string commitHash;
+    std::getline(refFile, commitHash);
+
+    if (commitHash.empty())
+    {
+        std::cerr << "Error: branch has no commits.\n";
+        return;
+    }
+
+    std::string commitObject =
+        readObject(
+            repo.getObjectsDir(),
+            commitHash);
+
+    if (commitObject.empty())
+    {
+        std::cerr << "Error: commit object not found.\n";
+        return;
+    }
+
+    std::string commitContent =
+        getObjectContent(commitObject);
+
+    std::string treeHash;
+    std::stringstream commitStream(
+        commitContent);
+
+    std::string line;
+
+    while (std::getline(
+        commitStream,
+        line))
+    {
+        if (line.rfind("tree ", 0) == 0)
+        {
+            treeHash = line.substr(5);
+            break;
+        }
+    }
+
+    if (treeHash.empty())
+    {
+        std::cerr << "Error: tree not found in commit.\n";
+        return;
+    }
+
+    std::string treeObject =
+        readObject(
+            repo.getObjectsDir(),
+            treeHash);
+
+    if (treeObject.empty())
+    {
+        std::cerr << "Error: tree object not found.\n";
+        return;
+    }
+
+    std::string treeContent =
+        getObjectContent(treeObject);
+
+    std::stringstream treeStream(
+        treeContent);
+
+    while (std::getline(
+        treeStream,
+        line))
+    {
+        if (line.empty())
+        {
+            continue;
+        }
+
+        std::stringstream entry(line);
+
+        std::string type;
+        std::string blobHash;
+        std::string filePath;
+
+        entry >> type >> blobHash >> filePath;
+
+        if (type != "blob" ||
+            blobHash.empty() ||
+            filePath.empty())
+        {
+            continue;
+        }
+
+        std::string blobObject =
+            readObject(
+                repo.getObjectsDir(),
+                blobHash);
+
+        if (blobObject.empty())
+        {
+            std::cerr << "Warning: blob not found for "
+                      << filePath << "\n";
+            continue;
+        }
+
+        std::string content =
+            getObjectContent(blobObject);
+
+        std::ofstream file(
+            filePath,
+            std::ios::binary);
+
+        if (!file)
+        {
+            std::cerr << "Error: cannot restore "
+                      << filePath << "\n";
+            continue;
+        }
+
+        file.write(
+            content.data(),
+            static_cast<std::streamsize>(
+                content.size()));
+    }
+
     std::ofstream headFile(
-        fs::path(repo.getGitDir()) / "HEAD");
+        repo.getGitDir() + "/HEAD");
 
     if (!headFile)
     {
@@ -38,7 +200,11 @@ void checkoutCommand(const std::string &branch)
         return;
     }
 
-    headFile << "ref: refs/heads/" << branch << "\n";
+    headFile << "ref: refs/heads/"
+             << branch
+             << "\n";
 
-    std::cout << "Switched to branch '" << branch << "'.\n";
+    std::cout << "Switched to branch '"
+              << branch
+              << "'.\n";
 }

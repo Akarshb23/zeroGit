@@ -1,25 +1,54 @@
-#include "hash.h"
+#include "object.h"
+#include <fstream>
 #include <map>
 #include <sstream>
 #include <string>
 
-struct TreeEntry {
-std::string name;
-std::string hash;
-};
+std::string createTree(
+    const std::map<std::string, std::string> &entries,
+    const std::string &objectsDir)
+{
+    std::stringstream content;
 
-std::string createTree(const std::map<std::string, std::string>& entries) {
-std::stringstream content;
+    for (const auto &entry : entries)
+    {
+        content << "blob "
+                << entry.second
+                << " "
+                << entry.first
+                << "\n";
+    }
 
+    Object tree(ObjectType::Tree, content.str());
 
-for (const auto& entry : entries) {
-    content << entry.first
-            << " "
-            << entry.second
-            << "\n";
-}
+    std::string hash = tree.hash();
 
-return sha1(content.str());
+    std::string directory =
+        objectsDir + "/" + hash.substr(0, 2);
 
+    std::string filePath =
+        directory + "/" + hash.substr(2);
 
+    std::string command =
+        "mkdir \"" + directory + "\" 2>nul";
+
+    system(command.c_str());
+
+    std::ifstream existing(filePath);
+
+    if (!existing.good())
+    {
+        std::ofstream file(
+            filePath,
+            std::ios::binary);
+
+        if (!file)
+        {
+            return "";
+        }
+
+        file << tree.serialize();
+    }
+
+    return hash;
 }

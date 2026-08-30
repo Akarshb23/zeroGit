@@ -18,4 +18,5 @@ src/commands/commit.cpp
 src/commands/status.cpp
 src/commands/log.cpp
 src/commands/checkout.cpp
+src/commands/branch.cpp
 )

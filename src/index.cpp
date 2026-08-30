@@ -1,41 +1,63 @@
-#include "hash.h"
-#include <filesystem>
+#include "index.h"
 #include <fstream>
-#include <map>
-#include <string>
 
-namespace fs = std::filesystem;
-
-class Index {
-public:
-explicit Index(const std::string& repoPath = ".")
-: repoPath(repoPath) {
+Index::Index(const std::string &repoPath)
+    : repoPath(repoPath)
+{
+    load();
 }
 
-
-void add(const std::string& filePath) {
-    std::ifstream file(filePath, std::ios::binary);
-
-    if (!file) {
-        return;
-    }
-
-    std::string content(
-        (std::istreambuf_iterator<char>(file)),
-        std::istreambuf_iterator<char>()
-    );
-
-    std::string hash = sha1(content);
-
+void Index::add(
+    const std::string &filePath,
+    const std::string &hash)
+{
     entries[filePath] = hash;
+    save();
 }
 
-const std::map<std::string, std::string>& getEntries() const {
+const std::map<std::string, std::string> &
+Index::getEntries() const
+{
     return entries;
 }
 
+std::string Index::indexPath() const
+{
+    return repoPath + "/.zerogit/index";
+}
 
-private:
-std::string repoPath;
-std::map<std::string, std::string> entries;
-};
+void Index::load()
+{
+    std::ifstream file(indexPath());
+
+    if (!file)
+    {
+        return;
+    }
+
+    std::string filePath;
+    std::string hash;
+
+    while (file >> filePath >> hash)
+    {
+        entries[filePath] = hash;
+    }
+}
+
+void Index::save()
+{
+    std::ofstream file(indexPath());
+
+    if (!file)
+    {
+        return;
+    }
+
+    for (const auto &entry : entries)
+    {
+        file << entry.first
+             << " "
+             << entry.second
+             << "\n";
+    }
+}

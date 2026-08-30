@@ -1,4 +1,5 @@
 #include "../repository.h"
+#include "../index.h"
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -73,7 +74,10 @@ void checkoutCommand(
     }
 
     std::string commitHash;
-    std::getline(refFile, commitHash);
+
+    std::getline(
+        refFile,
+        commitHash);
 
     if (commitHash.empty())
     {
@@ -96,6 +100,7 @@ void checkoutCommand(
         getObjectContent(commitObject);
 
     std::string treeHash;
+
     std::stringstream commitStream(
         commitContent);
 
@@ -135,6 +140,8 @@ void checkoutCommand(
     std::stringstream treeStream(
         treeContent);
 
+    Index index(".");
+
     while (std::getline(
         treeStream,
         line))
@@ -167,7 +174,8 @@ void checkoutCommand(
         if (blobObject.empty())
         {
             std::cerr << "Warning: blob not found for "
-                      << filePath << "\n";
+                      << filePath
+                      << "\n";
             continue;
         }
 
@@ -181,7 +189,8 @@ void checkoutCommand(
         if (!file)
         {
             std::cerr << "Error: cannot restore "
-                      << filePath << "\n";
+                      << filePath
+                      << "\n";
             continue;
         }
 
@@ -189,6 +198,12 @@ void checkoutCommand(
             content.data(),
             static_cast<std::streamsize>(
                 content.size()));
+
+        file.close();
+
+        index.add(
+            filePath,
+            blobHash);
     }
 
     std::ofstream headFile(

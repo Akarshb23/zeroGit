@@ -30,6 +30,8 @@ void rmCommand(
 void restoreCommand(
     const std::string &filePath);
 
+void resetCommand();
+
 int main(
     int argc,
     char *argv[])

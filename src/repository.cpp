@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <vector>
 #include <algorithm>
-#include <cctype>
+#include <cstring>
 
 namespace fs = std::filesystem;
 
@@ -28,7 +28,7 @@ std::string Repository::loadObject(const std::string& hash) const {
 	if (hash.size() < 2) {
 		return "";
 	}
-	fs::path objPath = getObjectsDir() / hash.substr(0, 2) / hash.substr(2);
+	fs::path objPath = fs::path(getObjectsDir()) / hash.substr(0, 2) / hash.substr(2);
 	if (!fs::exists(objPath)) {
 		return "";
 	}
@@ -50,7 +50,7 @@ std::string Repository::loadObject(const std::string& hash) const {
 }
 
 std::string Repository::getHeadCommitHash() const {
-	fs::path headPath = getGitDir() / "HEAD";
+	fs::path headPath = fs::path(getGitDir()) / "HEAD";
 	if (!fs::exists(headPath)) {
 		return "";
 	}
@@ -63,8 +63,8 @@ std::string Repository::getHeadCommitHash() const {
 
 	if (head.rfind("ref: refs/heads/", 0) == 0) {
 		// Symbolic reference
-		std::string ref = head.substr(strlen("ref: refs/heads/"));
-		fs::path refPath = getGitDir() / ref;
+		std::string branch = head.substr(16); // length of "ref: refs/heads/"
+		fs::path refPath = fs::path(getGitDir()) / "refs" / "heads" / branch;
 		if (!fs::exists(refPath)) {
 			return "";
 		}

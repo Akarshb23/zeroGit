@@ -24,5 +24,6 @@ add_executable(zerogit
     src/commands/diff.cpp
     src/commands/rm.cpp
     src/commands/restore.cpp
+    src/commands/reset.cpp
 )
 

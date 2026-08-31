@@ -1,5 +1,7 @@
 #include "../repository.h"
 #include "../index.h"
+#include "../hash.h"
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -323,7 +325,7 @@ void checkoutCommand(
     std::stringstream treeStream(
         treeContent);
 
-    Index index(".");
+    index.clear();
 
     while (std::getline(
         treeStream,

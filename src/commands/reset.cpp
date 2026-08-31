@@ -73,11 +73,7 @@ void resetCommand()
     }
 
     // Update index to match headTree
-    const auto &currentEntries = index.getEntries();
-    for (const auto &[path, hash] : currentEntries)
-    {
-        index.remove(path);
-    }
+    index.clear();
     for (const auto &[path, hash] : headTree)
     {
         index.add(path, hash);

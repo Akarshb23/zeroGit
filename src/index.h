@@ -15,6 +15,8 @@ public:
     void remove(
         const std::string &filePath);
 
+    void clear();
+
     const std::map<std::string, std::string> &
     getEntries() const;
 

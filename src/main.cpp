@@ -157,6 +157,10 @@ int main(
 
         restoreCommand(argv[2]);
     }
+    else if (command == "reset")
+    {
+        resetCommand();
+    }
     else
     {
         std::cerr

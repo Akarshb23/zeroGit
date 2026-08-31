@@ -25,6 +25,12 @@ void Index::remove(
     save();
 }
 
+void Index::clear()
+{
+    entries.clear();
+    save();
+}
+
 const std::map<std::string, std::string> &
 Index::getEntries() const
 {

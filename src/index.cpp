@@ -1,7 +1,8 @@
 #include "index.h"
 #include <fstream>
 
-Index::Index(const std::string &repoPath)
+Index::Index(
+    const std::string &repoPath)
     : repoPath(repoPath)
 {
     load();
@@ -12,6 +13,15 @@ void Index::add(
     const std::string &hash)
 {
     entries[filePath] = hash;
+
+    save();
+}
+
+void Index::remove(
+    const std::string &filePath)
+{
+    entries.erase(filePath);
+
     save();
 }
 
@@ -61,3 +71,4 @@ void Index::save()
              << "\n";
     }
 }
+

@@ -1,9 +1,12 @@
 #include "../hash.h"
 #include "../repository.h"
 #include "../index.h"
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
+
+    namespace fs = std::filesystem;
 
 void statusCommand()
 {
@@ -28,14 +31,15 @@ void statusCommand()
         const std::string prefix =
             "ref: refs/heads/";
 
-        if (head.find(prefix) == 0)
+        if (head.rfind(prefix, 0) == 0)
         {
             branch = head.substr(prefix.length());
         }
     }
 
     std::cout << "On branch "
-              << branch << "\n";
+              << branch
+              << "\n";
 
     Index index(".");
 
@@ -89,9 +93,72 @@ void statusCommand()
         }
     }
 
+    for (const auto &entry :
+         fs::recursive_directory_iterator(
+             ".",
+             fs::directory_options::skip_permission_denied))
+    {
+        if (!entry.is_regular_file())
+        {
+            continue;
+        }
+
+        fs::path path = entry.path();
+
+        std::string filePath =
+            path.lexically_relative(".").string();
+
+        for (char &c : filePath)
+        {
+            if (c == '\\')
+            {
+                c = '/';
+            }
+        }
+
+        if (filePath == ".zerogit" ||
+            filePath.rfind(".zerogit/", 0) == 0)
+        {
+            continue;
+        }
+
+        if (filePath == ".git" ||
+            filePath.rfind(".git/", 0) == 0)
+        {
+            continue;
+        }
+
+        if (filePath == "build" ||
+            filePath.rfind("build/", 0) == 0)
+        {
+            continue;
+        }
+
+        bool tracked = false;
+
+        for (const auto &trackedEntry : entries)
+        {
+            if (trackedEntry.first == filePath)
+            {
+                tracked = true;
+                break;
+            }
+        }
+
+        if (!tracked)
+        {
+            std::cout << "untracked: "
+                      << filePath
+                      << "\n";
+
+            changes = true;
+        }
+    }
+
     if (!changes)
     {
-        std::cout << "nothing to commit, "
-                     "working tree clean\n";
+        std::cout
+            << "nothing to commit, "
+               "working tree clean\n";
     }
 }

@@ -1,7 +1,10 @@
 #include "../repository.h"
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
+
+namespace fs = std::filesystem;
 
 std::string getRef(
     const std::string &repoPath,
@@ -20,6 +23,76 @@ void branchCommand(
     if (!repo.exists())
     {
         std::cerr << "Not a ZeroGit repository.\n";
+        return;
+    }
+
+    if (branch.empty())
+    {
+        std::ifstream headFile(
+            repo.getGitDir() + "/HEAD");
+
+        std::string currentBranch;
+
+        if (headFile)
+        {
+            std::string head;
+            std::getline(headFile, head);
+
+            const std::string prefix =
+                "ref: refs/heads/";
+
+            if (head.rfind(prefix, 0) == 0)
+            {
+                currentBranch =
+                    head.substr(prefix.length());
+            }
+        }
+
+        fs::path headsPath =
+            fs::path(repo.getGitDir()) /
+            "refs" /
+            "heads";
+
+        if (!fs::exists(headsPath))
+        {
+            std::cout << "No branches found.\n";
+            return;
+        }
+
+        bool found = false;
+
+        for (const auto &entry :
+             fs::directory_iterator(headsPath))
+        {
+            if (!entry.is_regular_file())
+            {
+                continue;
+            }
+
+            found = true;
+
+            std::string name =
+                entry.path().filename().string();
+
+            if (name == currentBranch)
+            {
+                std::cout << "* "
+                          << name
+                          << "\n";
+            }
+            else
+            {
+                std::cout << "  "
+                          << name
+                          << "\n";
+            }
+        }
+
+        if (!found)
+        {
+            std::cout << "No branches found.\n";
+        }
+
         return;
     }
 

@@ -3,20 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZeroGit - Lightweight Git Implementation</title>
+
+    <meta
+        name="description"
+        content="ZeroGit — a lightweight Git implementation built from scratch in C++ to explore version control internals."
+    >
+
+    <title>ZeroGit — Git, Under the Hood</title>
+
     <style>
         :root {
-            --bg-dark: #0d1117;
-            --bg-darker: #010409;
-            --bg-card: #161b22;
-            --text-primary: #f0f6fc;
-            --text-secondary: #8b949e;
-            --accent: #2ea043;
-            --accent-hover: #238636;
-            --border: #30363d;
-            --success: #2ea043;
-            --warning: #d29922;
-            --error: #f85149;
+            --bg: #080b10;
+            --bg-soft: #0d1117;
+            --bg-card: rgba(22, 27, 34, 0.72);
+            --bg-card-hover: rgba(30, 37, 46, 0.9);
+
+            --text: #f0f6fc;
+            --text-muted: #8b949e;
+            --text-dim: #6e7681;
+
+            --green: #2ea043;
+            --green-light: #3fb950;
+            --green-dark: #238636;
+
+            --blue: #58a6ff;
+            --purple: #bc8cff;
+
+            --border: rgba(240, 246, 252, 0.1);
+            --border-hover: rgba(63, 185, 80, 0.45);
+
+            --radius: 14px;
+            --container: 1180px;
         }
 
         * {
@@ -25,697 +42,2145 @@
             box-sizing: border-box;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            background-color: var(--bg-dark);
-            color: var(--text-primary);
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                Helvetica,
+                Arial,
+                sans-serif;
+
+            background:
+                radial-gradient(
+                    circle at 20% 10%,
+                    rgba(46, 160, 67, 0.08),
+                    transparent 30%
+                ),
+                radial-gradient(
+                    circle at 80% 20%,
+                    rgba(88, 166, 255, 0.06),
+                    transparent 25%
+                ),
+                var(--bg);
+
+            color: var(--text);
             line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        ::selection {
+            background: rgba(63, 185, 80, 0.3);
+            color: white;
         }
 
         a {
-            color: var(--accent);
+            color: inherit;
             text-decoration: none;
         }
 
-        a:hover {
-            text-decoration: underline;
+        code {
+            font-family:
+                "SFMono-Regular",
+                Consolas,
+                "Liberation Mono",
+                Menlo,
+                monospace;
         }
 
-        .container {
-            width: 90%;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 1rem;
+        /* =========================
+           NAVBAR
+        ========================= */
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+
+            border-bottom: 1px solid var(--border);
+
+            background: rgba(8, 11, 16, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
         }
 
-        .section {
-            padding: 4rem 0;
+        .nav-inner {
+            width: min(92%, var(--container));
+            margin: auto;
+
+            min-height: 68px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2rem;
         }
 
-        .section-title {
-            font-size: 2.5rem;
-            margin-bottom: 2rem;
-            text-align: center;
-            color: var(--text-primary);
-            position: relative;
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
-        .section-title::after {
-            content: '';
-            display: block;
-            width: 60px;
-            height: 4px;
-            background: var(--accent);
-            margin: 0.5rem auto 0;
-            border-radius: 2px;
+        .logo-mark {
+            width: 30px;
+            height: 30px;
+
+            display: grid;
+            place-items: center;
+
+            border-radius: 8px;
+
+            background: linear-gradient(
+                135deg,
+                var(--green-light),
+                var(--green-dark)
+            );
+
+            color: white;
+            font-family: monospace;
+            font-weight: 900;
+
+            box-shadow:
+                0 0 25px rgba(46, 160, 67, 0.2);
         }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .nav-links a {
+            transition: color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--text);
+        }
+
+        .nav-github {
+            padding: 0.45rem 0.85rem;
+
+            border: 1px solid var(--border);
+            border-radius: 7px;
+
+            color: var(--text);
+
+            transition:
+                border-color 0.2s ease,
+                background 0.2s ease;
+        }
+
+        .nav-github:hover {
+            background: var(--bg-card);
+            border-color: var(--border-hover);
+        }
+
+        /* =========================
+           HERO
+        ========================= */
 
         .hero {
-            text-align: center;
-            padding: 6rem 0;
-            background: linear-gradient(135deg, var(--bg-dark), var(--bg-darker));
             position: relative;
+            min-height: 760px;
+
+            display: flex;
+            align-items: center;
+
+            padding: 7rem 0 6rem;
+
             overflow: hidden;
         }
 
-        .hero::before {
-            content: '';
+        .hero-grid {
             position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: repeating-linear-gradient(
-                45deg,
-                transparent,
-                transparent 10px,
-                rgba(46, 160, 67, 0.05) 10px,
-                rgba(46, 160, 67, 0.05) 20px
+            inset: 0;
+
+            background-image:
+                linear-gradient(
+                    rgba(255, 255, 255, 0.025) 1px,
+                    transparent 1px
+                ),
+                linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.025) 1px,
+                    transparent 1px
+                );
+
+            background-size: 50px 50px;
+
+            mask-image: linear-gradient(
+                to bottom,
+                black,
+                transparent 90%
             );
-            animation: move 10s linear infinite;
-            z-index: 1;
         }
 
-        @keyframes move {
-            0% {
-                transform: translate(0, 0);
-            }
-            100% {
-                transform: translate(-20px, -20px);
-            }
+        .hero-glow {
+            position: absolute;
+
+            width: 500px;
+            height: 500px;
+
+            top: -250px;
+            left: 50%;
+
+            transform: translateX(-50%);
+
+            background: rgba(46, 160, 67, 0.14);
+            filter: blur(120px);
+            border-radius: 50%;
         }
 
-        .hero-content {
+        .container {
+            width: min(92%, var(--container));
+            margin: auto;
             position: relative;
             z-index: 2;
         }
 
+        .hero-content {
+            max-width: 900px;
+            margin: auto;
+            text-align: center;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+
+            padding: 0.4rem 0.75rem;
+
+            border: 1px solid rgba(63, 185, 80, 0.25);
+            border-radius: 999px;
+
+            background: rgba(46, 160, 67, 0.07);
+
+            color: var(--green-light);
+
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+
+            margin-bottom: 1.5rem;
+        }
+
+        .eyebrow-dot {
+            width: 7px;
+            height: 7px;
+
+            border-radius: 50%;
+            background: var(--green-light);
+
+            box-shadow: 0 0 10px var(--green-light);
+        }
+
         .hero h1 {
-            font-size: 3.5rem;
-            margin-bottom: 1rem;
-            background: linear-gradient(to right, var(--accent), #a2caff);
+            font-size: clamp(4rem, 10vw, 7.5rem);
+            line-height: 0.95;
+            letter-spacing: -0.07em;
+
+            margin-bottom: 1.5rem;
+
+            background: linear-gradient(
+                135deg,
+                #ffffff 20%,
+                #a8f0b2 55%,
+                #58a6ff 100%
+            );
+
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
         }
 
-        .hero p {
-            font-size: 1.25rem;
-            margin-bottom: 2rem;
-            color: var(--text-secondary);
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
+        .hero-subtitle {
+            max-width: 700px;
+            margin: auto;
+
+            color: var(--text-muted);
+
+            font-size: clamp(1.05rem, 2vw, 1.3rem);
+            line-height: 1.8;
         }
 
-        .hero-terminal {
-            background: var(--bg-darker);
-            border-radius: 8px;
-            padding: 1.5rem;
-            font-family: 'Courier New', Courier, monospace;
-            overflow: auto;
-            margin-top: 2rem;
-            border: 1px solid var(--border);
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
-            position: relative;
+        .hero-subtitle strong {
+            color: var(--text);
+            font-weight: 600;
         }
 
-        .hero-terminal::before {
-            content: "$";
-            position: absolute;
-            top: 1rem;
-            left: 1rem;
-            color: var(--accent);
-        }
+        .hero-actions {
+            margin-top: 2.2rem;
 
-        .hero-terminal code {
-            display: block;
-            padding-left: 2rem;
-            color: var(--text-primary);
-            margin: 0.25rem 0;
-        }
-
-        .hero-terminal .output {
-            color: var(--text-secondary);
-            margin: 0.25rem 0;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
         }
 
         .btn {
-            display: inline-block;
-            padding: 0.75rem 1.5rem;
-            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+
+            min-height: 46px;
+
+            padding: 0.7rem 1.2rem;
+
+            border-radius: 8px;
+
             font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border: none;
-            font-size: 1rem;
-            margin: 0 0.5rem;
+            font-size: 0.92rem;
+
+            transition:
+                transform 0.2s ease,
+                box-shadow 0.2s ease,
+                border-color 0.2s ease,
+                background 0.2s ease;
         }
 
-        .btn-primary {
-            background: var(--accent);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: var(--accent-hover);
+        .btn:hover {
             transform: translateY(-2px);
         }
 
+        .btn-primary {
+            background: linear-gradient(
+                135deg,
+                var(--green-light),
+                var(--green)
+            );
+
+            color: white;
+
+            box-shadow:
+                0 8px 25px rgba(46, 160, 67, 0.18);
+        }
+
+        .btn-primary:hover {
+            box-shadow:
+                0 12px 35px rgba(46, 160, 67, 0.28);
+        }
+
         .btn-secondary {
-            background: transparent;
-            color: var(--text-primary);
-            border: 2px solid var(--border);
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text);
         }
 
         .btn-secondary:hover {
             background: var(--bg-card);
-            border-color: var(--accent);
+            border-color: var(--border-hover);
         }
+
+        /* =========================
+           TERMINAL
+        ========================= */
+
+        .terminal {
+            max-width: 720px;
+            margin: 4rem auto 0;
+
+            overflow: hidden;
+
+            text-align: left;
+
+            border: 1px solid var(--border);
+            border-radius: 12px;
+
+            background: rgba(1, 4, 9, 0.85);
+
+            box-shadow:
+                0 30px 80px rgba(0, 0, 0, 0.45),
+                0 0 60px rgba(46, 160, 67, 0.05);
+
+            transform: perspective(1000px) rotateX(2deg);
+        }
+
+        .terminal-header {
+            height: 42px;
+
+            display: flex;
+            align-items: center;
+
+            padding: 0 1rem;
+
+            border-bottom: 1px solid var(--border);
+
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .terminal-dot {
+            width: 10px;
+            height: 10px;
+
+            border-radius: 50%;
+
+            background: #484f58;
+        }
+
+        .terminal-title {
+            margin: auto;
+
+            color: var(--text-dim);
+
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+
+        .terminal-body {
+            padding: 1.4rem 1.5rem;
+
+            font-family:
+                "SFMono-Regular",
+                Consolas,
+                monospace;
+
+            font-size: 0.88rem;
+            line-height: 1.9;
+        }
+
+        .terminal-line {
+            display: block;
+        }
+
+        .prompt {
+            color: var(--green-light);
+        }
+
+        .command {
+            color: var(--text);
+        }
+
+        .output {
+            color: var(--text-muted);
+        }
+
+        .highlight {
+            color: var(--blue);
+        }
+
+        /* =========================
+           STATS
+        ========================= */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+
+            max-width: 760px;
+            margin: 4rem auto 0;
+
+            border: 1px solid var(--border);
+            border-radius: 12px;
+
+            overflow: hidden;
+
+            background: rgba(255, 255, 255, 0.015);
+        }
+
+        .stat {
+            padding: 1.2rem;
+
+            text-align: center;
+
+            border-right: 1px solid var(--border);
+        }
+
+        .stat:last-child {
+            border-right: none;
+        }
+
+        .stat strong {
+            display: block;
+
+            color: var(--text);
+
+            font-size: 1.1rem;
+        }
+
+        .stat span {
+            color: var(--text-dim);
+            font-size: 0.75rem;
+        }
+
+        /* =========================
+           SECTIONS
+        ========================= */
+
+        .section {
+            padding: 7rem 0;
+        }
+
+        .section-header {
+            max-width: 700px;
+            margin: 0 auto 3rem;
+
+            text-align: center;
+        }
+
+        .section-label {
+            display: block;
+
+            margin-bottom: 0.7rem;
+
+            color: var(--green-light);
+
+            font-family: monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            line-height: 1.15;
+
+            letter-spacing: -0.04em;
+
+            margin-bottom: 1rem;
+        }
+
+        .section-description {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* =========================
+           ABOUT
+        ========================= */
+
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+
+            gap: 1.5rem;
+
+            align-items: stretch;
+        }
+
+        .about-card {
+            padding: 2rem;
+
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(255, 255, 255, 0.035),
+                    rgba(255, 255, 255, 0.01)
+                );
+        }
+
+        .about-card h3 {
+            margin-bottom: 1rem;
+
+            font-size: 1.3rem;
+        }
+
+        .about-card p {
+            color: var(--text-muted);
+        }
+
+        .about-points {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .about-point {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.8rem;
+
+            padding: 0.85rem;
+
+            border-radius: 9px;
+
+            background: rgba(255, 255, 255, 0.025);
+
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .check {
+            flex-shrink: 0;
+
+            width: 20px;
+            height: 20px;
+
+            display: grid;
+            place-items: center;
+
+            border-radius: 50%;
+
+            background: rgba(46, 160, 67, 0.15);
+            color: var(--green-light);
+
+            font-size: 0.7rem;
+        }
+
+        /* =========================
+           FEATURES
+        ========================= */
 
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 1.5rem;
-            margin-top: 2rem;
+
+            grid-template-columns:
+                repeat(4, minmax(0, 1fr));
+
+            gap: 1rem;
         }
 
         .feature-card {
-            background: var(--bg-card);
-            border-radius: 8px;
+            position: relative;
+
             padding: 1.5rem;
+
+            min-height: 260px;
+
             border: 1px solid var(--border);
-            transition: all 0.2s ease;
+            border-radius: var(--radius);
+
+            background: var(--bg-card);
+
+            overflow: hidden;
+
+            transition:
+                transform 0.25s ease,
+                border-color 0.25s ease,
+                background 0.25s ease;
+        }
+
+        .feature-card::before {
+            content: "";
+
+            position: absolute;
+
+            top: 0;
+            left: 0;
+
+            width: 100%;
+            height: 2px;
+
+            background: linear-gradient(
+                90deg,
+                transparent,
+                var(--green),
+                transparent
+            );
+
+            opacity: 0;
+
+            transition: opacity 0.25s ease;
         }
 
         .feature-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-            border-color: var(--accent);
+            transform: translateY(-5px);
+
+            border-color: var(--border-hover);
+
+            background: var(--bg-card-hover);
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-icon {
+            width: 42px;
+            height: 42px;
+
+            display: grid;
+            place-items: center;
+
+            margin-bottom: 1.2rem;
+
+            border-radius: 10px;
+
+            background: rgba(46, 160, 67, 0.1);
+
+            color: var(--green-light);
+
+            font-family: monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
         }
 
         .feature-card h3 {
+            margin-bottom: 0.7rem;
+
+            font-size: 1rem;
+        }
+
+        .feature-card p {
             margin-bottom: 1rem;
-            color: var(--accent);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+
+            color: var(--text-muted);
+
+            font-size: 0.82rem;
         }
 
-        .feature-card h3::before {
-            content: "";
-            width: 4px;
-            height: 4px;
-            background: var(--accent);
-            border-radius: 50%;
-        }
-
-        .feature-card ul {
+        .feature-list {
             list-style: none;
         }
 
-        .feature-card li {
-            margin-bottom: 0.5rem;
-            padding-left: 1.5rem;
-            position: relative;
+        .feature-list li {
+            margin-bottom: 0.45rem;
+
+            color: var(--text-muted);
+
+            font-size: 0.78rem;
         }
 
-        .feature-card li::before {
-            content: "→";
-            position: absolute;
-            left: 0;
-            color: var(--accent);
+        .feature-list code {
+            color: var(--green-light);
         }
 
-        .how-it-works {
-            text-align: center;
-        }
+        /* =========================
+           WORKFLOW
+        ========================= */
 
         .workflow {
-            display: flex;
-            justify-content: center;
+            display: grid;
+            grid-template-columns:
+                repeat(5, 1fr);
+
+            gap: 0.8rem;
+
             align-items: center;
-            flex-wrap: wrap;
-            gap: 2rem;
-            margin-top: 3rem;
         }
 
         .workflow-step {
-            background: var(--bg-card);
-            border-radius: 8px;
-            padding: 1.5rem;
+            position: relative;
+
+            padding: 1.5rem 1rem;
+
+            min-height: 190px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
             text-align: center;
-            min-width: 120px;
+
             border: 1px solid var(--border);
+            border-radius: var(--radius);
+
+            background: var(--bg-card);
+
+            transition:
+                transform 0.2s ease,
+                border-color 0.2s ease;
         }
 
-        .workflow-step span {
-            display: block;
-            font-size: 1.1rem;
-            margin: 0.5rem 0;
-            color: var(--text-secondary);
+        .workflow-step:hover {
+            transform: translateY(-4px);
+            border-color: var(--border-hover);
         }
 
-        .workflow-step i {
+        .workflow-number {
+            position: absolute;
+
+            top: 10px;
+            right: 12px;
+
+            color: var(--text-dim);
+
+            font-family: monospace;
+            font-size: 0.7rem;
+        }
+
+        .workflow-icon {
             font-size: 2rem;
-            color: var(--accent);
-            margin-bottom: 0.5rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .workflow-step h3 {
+            margin-bottom: 0.4rem;
+            font-size: 0.95rem;
+        }
+
+        .workflow-step p {
+            color: var(--text-muted);
+            font-size: 0.75rem;
         }
 
         .workflow-arrow {
-            font-size: 1.5rem;
-            color: var(--text-secondary);
+            display: none;
         }
 
-        .cli-demo {
-            background: var(--bg-darker);
-            border-radius: 8px;
-            padding: 2rem;
-            font-family: 'Courier New', Courier, monospace;
-            overflow: auto;
-            margin-top: 2rem;
-            border: 1px solid var(--border);
+        /* =========================
+           CLI SECTION
+        ========================= */
+
+        .cli-section {
             position: relative;
         }
 
-        .cli-demo::before {
-            content: "$";
-            position: absolute;
-            top: 1rem;
-            left: 1rem;
-            color: var(--accent);
+        .cli-container {
+            display: grid;
+            grid-template-columns: 0.8fr 1.2fr;
+
+            gap: 2rem;
+
+            align-items: center;
         }
 
-        .cli-demo code {
-            display: block;
-            padding-left: 2rem;
-            color: var(--text-primary);
+        .cli-info h3 {
+            font-size: 1.7rem;
+            margin-bottom: 1rem;
         }
 
-        .cli-demo .output {
-            color: var(--text-secondary);
-            margin: 0.5rem 0;
+        .cli-info p {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
         }
+
+        .command-list {
+            display: grid;
+            gap: 0.6rem;
+        }
+
+        .command-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            padding: 0.7rem 0.9rem;
+
+            border: 1px solid var(--border);
+            border-radius: 7px;
+
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .command-item code {
+            color: var(--green-light);
+            font-size: 0.8rem;
+        }
+
+        .command-item span {
+            color: var(--text-dim);
+            font-size: 0.7rem;
+        }
+
+        .large-terminal {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+
+            overflow: hidden;
+
+            background: #05070a;
+
+            box-shadow:
+                0 25px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .large-terminal .terminal-body {
+            min-height: 360px;
+        }
+
+        /* =========================
+           TECH STACK
+        ========================= */
 
         .tech-stack {
             display: flex;
-            flex-wrap: wrap;
-            gap: 1rem;
             justify-content: center;
-            margin-top: 2rem;
+            flex-wrap: wrap;
+
+            gap: 0.7rem;
         }
 
-        .tech-stack span {
-            background: var(--bg-card);
-            color: var(--text-primary);
-            padding: 0.5rem 1rem;
-            border-radius: 4px;
-            font-size: 0.9rem;
-            border: 1px solid var(--border);
-        }
-
-        .roadmap {
-            display: grid;
-            gap: 2rem;
-            margin-top: 2rem;
-        }
-
-        .roadmap-column {
-            background: var(--bg-card);
-            border-radius: 8px;
-            padding: 1.5rem;
-            border: 1px solid var(--border);
-        }
-
-        .roadmap-column h3 {
-            margin-bottom: 1rem;
-            color: var(--accent);
+        .tech {
             display: flex;
             align-items: center;
             gap: 0.5rem;
+
+            padding: 0.65rem 0.9rem;
+
+            border: 1px solid var(--border);
+            border-radius: 8px;
+
+            background: rgba(255, 255, 255, 0.02);
+
+            color: var(--text-muted);
+
+            font-size: 0.8rem;
+
+            transition:
+                border-color 0.2s ease,
+                color 0.2s ease;
         }
 
-        .roadmap-column h3::before {
-            content: "";
-            width: 8px;
-            height: 8px;
-            background: var(--accent);
-            border-radius: 50%;
+        .tech:hover {
+            border-color: var(--border-hover);
+            color: var(--text);
         }
 
-        .roadmap-column ul {
+        .tech strong {
+            color: var(--text);
+        }
+
+        /* =========================
+           ROADMAP
+        ========================= */
+
+        .roadmap {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+
+            gap: 1rem;
+        }
+
+        .roadmap-card {
+            padding: 1.5rem;
+
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+
+            background: var(--bg-card);
+        }
+
+        .roadmap-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            margin-bottom: 1.3rem;
+        }
+
+        .roadmap-header h3 {
+            font-size: 1rem;
+        }
+
+        .status {
+            padding: 0.25rem 0.55rem;
+
+            border-radius: 999px;
+
+            background: rgba(46, 160, 67, 0.1);
+
+            color: var(--green-light);
+
+            font-family: monospace;
+            font-size: 0.65rem;
+        }
+
+        .status.next {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--blue);
+        }
+
+        .status.future {
+            background: rgba(188, 140, 255, 0.1);
+            color: var(--purple);
+        }
+
+        .roadmap-list {
             list-style: none;
         }
 
-        .roadmap-column li {
-            margin-bottom: 0.5rem;
-            padding-left: 1.5rem;
+        .roadmap-list li {
             position: relative;
+
+            padding: 0.55rem 0 0.55rem 1.2rem;
+
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+
+            color: var(--text-muted);
+
+            font-size: 0.8rem;
         }
 
-        .roadmap-column li::before {
-            content: "→";
+        .roadmap-list li:last-child {
+            border-bottom: none;
+        }
+
+        .roadmap-list li::before {
+            content: "";
+
             position: absolute;
             left: 0;
-            color: var(--accent);
+            top: 1rem;
+
+            width: 5px;
+            height: 5px;
+
+            border-radius: 50%;
+
+            background: var(--green);
         }
 
-        .github-section {
+        /* =========================
+           GITHUB CTA
+        ========================= */
+
+        .github-cta {
+            position: relative;
+
+            padding: 4rem 2rem;
+
             text-align: center;
+
+            border: 1px solid rgba(63, 185, 80, 0.2);
+            border-radius: 18px;
+
+            background:
+                radial-gradient(
+                    circle at center,
+                    rgba(46, 160, 67, 0.09),
+                    transparent 60%
+                ),
+                rgba(255, 255, 255, 0.015);
+
+            overflow: hidden;
         }
 
-        .github-section a {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
+        .github-cta::before {
+            content: "";
+
+            position: absolute;
+            inset: 0;
+
+            background-image:
+                linear-gradient(
+                    rgba(255, 255, 255, 0.02) 1px,
+                    transparent 1px
+                ),
+                linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.02) 1px,
+                    transparent 1px
+                );
+
+            background-size: 35px 35px;
+
+            mask-image: radial-gradient(
+                circle,
+                black,
+                transparent 70%
+            );
         }
 
-        .footer {
-            text-align: center;
-            padding: 3rem 0;
+        .github-cta-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .github-cta h2 {
+            margin-bottom: 0.8rem;
+
+            font-size: clamp(2rem, 4vw, 3rem);
+
+            letter-spacing: -0.04em;
+        }
+
+        .github-cta p {
+            max-width: 620px;
+            margin: 0 auto 1.7rem;
+
+            color: var(--text-muted);
+        }
+
+        /* =========================
+           FOOTER
+        ========================= */
+
+        footer {
+            padding: 2.5rem 0;
+
             border-top: 1px solid var(--border);
-            margin-top: 4rem;
-            color: var(--text-secondary);
-            font-size: 0.9rem;
+
+            color: var(--text-dim);
+            font-size: 0.8rem;
         }
 
-        .footer a {
-            margin: 0 0.5rem;
+        .footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
         }
 
-        @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2.5rem;
-            }
+        .footer-logo {
+            color: var(--text);
+            font-weight: 700;
+        }
 
-            .hero p {
-                font-size: 1.1rem;
-            }
+        .footer-links {
+            display: flex;
+            gap: 1.2rem;
+        }
 
-            .section-title {
-                font-size: 2rem;
+        .footer-links a {
+            transition: color 0.2s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--green-light);
+        }
+
+        /* =========================
+           RESPONSIVE
+        ========================= */
+
+        @media (max-width: 1000px) {
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
             }
 
             .workflow {
-                flex-direction: column;
+                grid-template-columns: repeat(3, 1fr);
             }
 
+            .about-grid,
+            .cli-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .nav-links a:not(.nav-github) {
+                display: none;
+            }
+
+            .hero {
+                min-height: auto;
+                padding: 6rem 0 4rem;
+            }
+
+            .terminal {
+                margin-top: 3rem;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .stat {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .stat:last-child {
+                border-bottom: none;
+            }
+
+            .section {
+                padding: 5rem 0;
+            }
+
+            .features-grid,
             .roadmap {
                 grid-template-columns: 1fr;
+            }
+
+            .workflow {
+                grid-template-columns: 1fr;
+            }
+
+            .workflow-step {
+                min-height: 150px;
+            }
+
+            .terminal-body {
+                font-size: 0.75rem;
+                padding: 1rem;
+            }
+
+            .command-item span {
+                display: none;
+            }
+
+            .footer-inner {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *,
+            *::before,
+            *::after {
+                transition: none !important;
             }
         }
     </style>
 </head>
+
 <body>
-    <header>
-        <div class="container">
-            <!-- Navigation can be added if needed -->
+
+    <!-- =========================
+         NAVIGATION
+    ========================== -->
+
+    <nav class="navbar">
+        <div class="nav-inner">
+
+            <a href="#" class="logo">
+                <span class="logo-mark">Z</span>
+                <span>ZeroGit</span>
+            </a>
+
+            <div class="nav-links">
+                <a href="#features">Features</a>
+                <a href="#architecture">Architecture</a>
+                <a href="#cli">CLI</a>
+                <a href="#roadmap">Roadmap</a>
+
+                <a
+                    href="https://github.com/akarshb23/zeroGit"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="nav-github"
+                >
+                    GitHub ↗
+                </a>
+            </div>
+
         </div>
-    </header>
+    </nav>
+
 
     <main>
-        <!-- Hero Section -->
+
+        <!-- =========================
+             HERO
+        ========================== -->
+
         <section class="hero">
+
+            <div class="hero-grid"></div>
+            <div class="hero-glow"></div>
+
             <div class="container">
+
                 <div class="hero-content">
+
+                    <div class="eyebrow">
+                        <span class="eyebrow-dot"></span>
+                        Lightweight version control
+                    </div>
+
                     <h1>ZeroGit</h1>
-                    <p>A lightweight Git implementation built from scratch in C++</p>
-                    <p>Explore how version control works under the hood through a lightweight, local-first Git implementation written in C++.</p>
-                    <a href="https://github.com/akarshb23/zeroGit" class="btn btn-primary" target="_blank">View on GitHub</a>
-                    <a href="#features" class="btn btn-secondary">Explore Features</a>
+
+                    <p class="hero-subtitle">
+                        <strong>Git, under the hood.</strong>
+                        A lightweight Git implementation written in C++
+                        that recreates the core mechanics of version control
+                        from the ground up.
+                    </p>
+
+                    <div class="hero-actions">
+
+                        <a
+                            href="https://github.com/akarshb23/zeroGit"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn btn-primary"
+                        >
+                            View on GitHub ↗
+                        </a>
+
+                        <a
+                            href="#features"
+                            class="btn btn-secondary"
+                        >
+                            Explore ZeroGit ↓
+                        </a>
+
+                    </div>
+
                 </div>
-                <div class="hero-terminal">
-                    <code>$ zerogit status</code>
-                    <div class="output">On branch main</div>
-                    <div class="output">Changes to be committed:</div>
-                    <div class="output">  modified: test.txt</div>
+
+
+                <!-- Terminal -->
+
+                <div class="terminal">
+
+                    <div class="terminal-header">
+
+                        <div class="terminal-dots">
+                            <span class="terminal-dot"></span>
+                            <span class="terminal-dot"></span>
+                            <span class="terminal-dot"></span>
+                        </div>
+
+                        <span class="terminal-title">
+                            zerogit — terminal
+                        </span>
+
+                    </div>
+
+                    <div class="terminal-body">
+
+                        <span class="terminal-line">
+                            <span class="prompt">$</span>
+                            <span class="command"> zerogit status</span>
+                        </span>
+
+                        <span class="terminal-line output">
+                            On branch <span class="highlight">main</span>
+                        </span>
+
+                        <span class="terminal-line output">
+                            Changes to be committed:
+                        </span>
+
+                        <span class="terminal-line output">
+                            &nbsp;&nbsp;modified: test.txt
+                        </span>
+
+                        <br>
+
+                        <span class="terminal-line">
+                            <span class="prompt">$</span>
+                            <span class="command"> zerogit commit "Update"</span>
+                        </span>
+
+                        <span class="terminal-line output">
+                            [main <span class="highlight">a31f9c</span>]
+                            Update
+                        </span>
+
+                    </div>
+
                 </div>
+
+
+                <!-- Stats -->
+
+                <div class="stats">
+
+                    <div class="stat">
+                        <strong>C++17</strong>
+                        <span>Core implementation</span>
+                    </div>
+
+                    <div class="stat">
+                        <strong>Local-first</strong>
+                        <span>No network required</span>
+                    </div>
+
+                    <div class="stat">
+                        <strong>Git-inspired</strong>
+                        <span>Core VCS architecture</span>
+                    </div>
+
+                </div>
+
             </div>
+
         </section>
 
-        <!-- What is zeroGit? -->
-        <section class="section" id="what-is">
+
+        <!-- =========================
+             ABOUT
+        ========================== -->
+
+        <section class="section" id="about">
+
             <div class="container">
-                <h2 class="section-title">What is zeroGit?</h2>
-                <p>
-                    ZeroGit is a lightweight Git implementation built from scratch in C++. It's designed to help developers
-                    understand Git internals by reimplementing core version-control concepts from the ground up.
-                </p>
-                <ul>
-                    <li><strong>A lightweight Git implementation</strong> - Focuses on core concepts without the complexity of full Git</li>
-                    <li><strong>Built from scratch in C++</strong> - Modern C++ implementation for performance and learning</li>
-                    <li><strong>Designed to understand Git internals</strong> - See how objects, references, and the three-tree architecture work</li>
-                    <li><strong>Local/offline-first</strong> - All operations work locally without requiring a network</li>
-                    <li><strong>Focused on core version-control concepts</strong> - Implements the fundamental Git workflow</li>
-                </ul>
-                <p><em>Note: This is an ongoing engineering project and not intended as a replacement for production Git usage.</em></p>
+
+                <div class="section-header">
+
+                    <span class="section-label">
+                        // introduction
+                    </span>
+
+                    <h2 class="section-title">
+                        Understand Git by rebuilding it.
+                    </h2>
+
+                    <p class="section-description">
+                        ZeroGit strips version control down to its essential
+                        mechanisms, making Git internals easier to explore,
+                        experiment with, and understand.
+                    </p>
+
+                </div>
+
+
+                <div class="about-grid">
+
+                    <div class="about-card">
+
+                        <h3>What is ZeroGit?</h3>
+
+                        <p>
+                            ZeroGit is an educational, lightweight Git
+                            implementation built from scratch in C++.
+                            Instead of hiding Git's internals behind a CLI,
+                            it focuses on the underlying concepts that make
+                            version control work.
+                        </p>
+
+                    </div>
+
+
+                    <div class="about-card">
+
+                        <div class="about-points">
+
+                            <div class="about-point">
+                                <span class="check">✓</span>
+                                <span>
+                                    Understand repositories, objects,
+                                    references and commits.
+                                </span>
+                            </div>
+
+                            <div class="about-point">
+                                <span class="check">✓</span>
+                                <span>
+                                    Explore the working tree, index and
+                                    object store.
+                                </span>
+                            </div>
+
+                            <div class="about-point">
+                                <span class="check">✓</span>
+                                <span>
+                                    Experiment with Git workflows locally.
+                                </span>
+                            </div>
+
+                            <div class="about-point">
+                                <span class="check">✓</span>
+                                <span>
+                                    Learn through an actual implementation.
+                                </span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
             </div>
+
         </section>
 
-        <!-- Features -->
+
+        <!-- =========================
+             FEATURES
+        ========================== -->
+
         <section class="section" id="features">
+
             <div class="container">
-                <h2 class="section-title">Features</h2>
+
+                <div class="section-header">
+
+                    <span class="section-label">
+                        // capabilities
+                    </span>
+
+                    <h2 class="section-title">
+                        Core Git functionality.
+                    </h2>
+
+                    <p class="section-description">
+                        A growing collection of Git-inspired commands
+                        implemented directly in ZeroGit.
+                    </p>
+
+                </div>
+
+
                 <div class="features-grid">
-                    <div class="feature-card">
+
+                    <!-- Repository -->
+
+                    <article class="feature-card">
+
+                        <div class="feature-icon">
+                            &gt;_
+                        </div>
+
                         <h3>Repository & Core</h3>
-                        <ul>
-                            <li><code>zerogit init</code> - Initialize a new repository</li>
-                            <li><code>zerogit add</code> - Stage files for commit</li>
-                            <li><code>zerogit add .</code> - Stage all files recursively</li>
-                            <li><code>zerogit commit</code> - Create a commit from staged changes</li>
-                            <li><code>zerogit status</code> - Show working tree status</li>
-                            <li><code>zerogit log</code> - View commit history</li>
+
+                        <p>
+                            Manage repositories and the fundamental
+                            version-control workflow.
+                        </p>
+
+                        <ul class="feature-list">
+                            <li><code>zerogit init</code></li>
+                            <li><code>zerogit add</code></li>
+                            <li><code>zerogit add .</code></li>
+                            <li><code>zerogit commit</code></li>
+                            <li><code>zerogit status</code></li>
+                            <li><code>zerogit log</code></li>
                         </ul>
-                    </div>
-                    <div class="feature-card">
+
+                    </article>
+
+
+                    <!-- Branching -->
+
+                    <article class="feature-card">
+
+                        <div class="feature-icon">
+                            ⑂
+                        </div>
+
                         <h3>Branching</h3>
-                        <ul>
-                            <li><code>zerogit branch</code> - List, create, or delete branches</li>
-                            <li><code>zerogit checkout</code> - Switch branches or restore files</li>
+
+                        <p>
+                            Work with independent lines of development.
+                        </p>
+
+                        <ul class="feature-list">
+                            <li><code>zerogit branch</code></li>
+                            <li><code>zerogit checkout</code></li>
+                            <li>Branch creation</li>
+                            <li>Branch deletion</li>
+                            <li>Branch switching protection</li>
                         </ul>
-                    </div>
-                    <div class="feature-card">
+
+                    </article>
+
+
+                    <!-- Inspection -->
+
+                    <article class="feature-card">
+
+                        <div class="feature-icon">
+                            ≠
+                        </div>
+
                         <h3>Inspection & Changes</h3>
-                        <ul>
-                            <li><code>zerogit diff</code> - Show changes between commits, working tree, etc.</li>
-                            <li><code>zerogit show</code> - Show various types of objects</li>
-                            <li><code>zerogit rm</code> - Remove files from working tree and index</li>
-                            <li><code>zerogit restore</code> - Restore working tree files</li>
+
+                        <p>
+                            Inspect repository state and understand changes.
+                        </p>
+
+                        <ul class="feature-list">
+                            <li><code>zerogit diff</code></li>
+                            <li><code>zerogit show</code></li>
+                            <li><code>zerogit rm</code></li>
+                            <li><code>zerogit restore</code></li>
+                            <li>Working tree inspection</li>
                         </ul>
-                    </div>
-                    <div class="feature-card">
+
+                    </article>
+
+
+                    <!-- Safety -->
+
+                    <article class="feature-card">
+
+                        <div class="feature-icon">
+                            !
+                        </div>
+
                         <h3>Safety & Workflow</h3>
-                        <ul>
-                            <li><code>zerogit reset</code> - Reset current HEAD to a specified state</li>
-                            <li><code>.zerogitignore</code> - Support for ignoring files</li>
-                            <li>Commit safety - Prevents commits with no staged changes</li>
-                            <li>Branch switching protection - Prevents overwriting uncommitted changes</li>
+
+                        <p>
+                            Protect repository state during common operations.
+                        </p>
+
+                        <ul class="feature-list">
+                            <li><code>zerogit reset</code></li>
+                            <li><code>.zerogitignore</code></li>
+                            <li>Commit safety checks</li>
+                            <li>Uncommitted change protection</li>
+                            <li>Detailed status tracking</li>
                         </ul>
-                    </div>
+
+                    </article>
+
                 </div>
+
             </div>
+
         </section>
 
-        <!-- How it works -->
-        <section class="section" id="how-it-works">
+
+        <!-- =========================
+             ARCHITECTURE
+        ========================== -->
+
+        <section class="section" id="architecture">
+
             <div class="container">
-                <h2 class="section-title">How it works</h2>
-                <p>
-                    ZeroGit follows Git's fundamental workflow: modifications in the working tree are staged to the index,
-                    then committed to the object store as snapshots.
-                </p>
+
+                <div class="section-header">
+
+                    <span class="section-label">
+                        // architecture
+                    </span>
+
+                    <h2 class="section-title">
+                        From working tree to object store.
+                    </h2>
+
+                    <p class="section-description">
+                        ZeroGit follows the fundamental Git workflow:
+                        modify, stage, commit, store.
+                    </p>
+
+                </div>
+
+
                 <div class="workflow">
+
                     <div class="workflow-step">
-                        <div>📄</div>
-                        <span>Working Tree</span>
-                        <span>Your files and current project state</span>
+
+                        <span class="workflow-number">01</span>
+
+                        <div class="workflow-icon">📄</div>
+
+                        <h3>Working Tree</h3>
+
+                        <p>
+                            Your current project files.
+                        </p>
+
                     </div>
-                    <div class="workflow-arrow">↓</div>
+
+
                     <div class="workflow-step">
-                        <div>➕</div>
-                        <span>Add</span>
-                        <span>Stage changes to the index</span>
+
+                        <span class="workflow-number">02</span>
+
+                        <div class="workflow-icon">＋</div>
+
+                        <h3>Stage</h3>
+
+                        <p>
+                            Select changes for the next commit.
+                        </p>
+
                     </div>
-                    <div class="workflow-arrow">↓</div>
+
+
                     <div class="workflow-step">
-                        <div>📇</div>
-                        <span>Index</span>
-                        <span>Staging area for the next commit</span>
+
+                        <span class="workflow-number">03</span>
+
+                        <div class="workflow-icon">📇</div>
+
+                        <h3>Index</h3>
+
+                        <p>
+                            Stores the proposed snapshot.
+                        </p>
+
                     </div>
-                    <div class="workflow-arrow">↓</div>
+
+
                     <div class="workflow-step">
-                        <div>💾</div>
-                        <span>Commit</span>
-                        <span>Creates a snapshot from staged changes</span>
+
+                        <span class="workflow-number">04</span>
+
+                        <div class="workflow-icon">◉</div>
+
+                        <h3>Commit</h3>
+
+                        <p>
+                            Create a new repository snapshot.
+                        </p>
+
                     </div>
-                    <div class="workflow-arrow">↓</div>
+
+
                     <div class="workflow-step">
-                        <div>🗃️</div>
-                        <span>Object Store</span>
-                        <span>Stores Git-style content and repository objects</span>
+
+                        <span class="workflow-number">05</span>
+
+                        <div class="workflow-icon">🗃</div>
+
+                        <h3>Object Store</h3>
+
+                        <p>
+                            Persist repository objects locally.
+                        </p>
+
                     </div>
+
                 </div>
+
             </div>
+
         </section>
 
-        <!-- CLI Demo -->
-        <section class="section" id="cli-demo">
+
+        <!-- =========================
+             CLI
+        ========================== -->
+
+        <section class="section cli-section" id="cli">
+
             <div class="container">
-                <h2 class="section-title">CLI Demo</h2>
-                <div class="cli-demo">
-                    <code>$ zerogit init</code>
-                    <div class="output">Initialized ZeroGit repository</div>
-                    <code>$ zerogit add test.txt</code>
-                    <code>$ zerogit status</code>
-                    <div class="output">On branch main</div>
-                    <div class="output">Changes to be committed:</div>
-                    <div class="output">  new file:   test.txt</div>
-                    <code>$ zerogit commit "Initial commit"</code>
-                    <div class="output">[main abc123] Initial commit</div>
-                    <code>$ zerogit log</code>
-                    <div class="output">commit abc123</div>
-                    <div class="output">Author: zeroGit <zeroGit@example.com></div>
-                    <div class="output">Date:   Tue Aug 31 10:00:00 2026 +0000</div>
-                    <div class="output"></div>
-                    <div class="output">    Initial commit</div>
-                    <code>$ zerogit add .</code>
-                    <code>$ zerogit status</code>
-                    <div class="output">On branch main</div>
-                    <div class="output">Changes to be committed:</div>
-                    <div class="output">  modified: test.txt</div>
-                    <code>$ zerogit reset</code>
-                    <code>$ zerogit status</code>
-                    <div class="output">On branch main</div>
-                    <div class="output">Changes not staged for commit:</div>
-                    <div class="output">  modified: test.txt</div>
+
+                <div class="cli-container">
+
+                    <div class="cli-info">
+
+                        <span class="section-label">
+                            // command line
+                        </span>
+
+                        <h3>
+                            Familiar commands.
+                            <br>
+                            Different internals.
+                        </h3>
+
+                        <p>
+                            ZeroGit provides a Git-like command-line
+                            experience while implementing the underlying
+                            operations itself.
+                        </p>
+
+
+                        <div class="command-list">
+
+                            <div class="command-item">
+                                <code>zerogit init</code>
+                                <span>create repository</span>
+                            </div>
+
+                            <div class="command-item">
+                                <code>zerogit add .</code>
+                                <span>stage changes</span>
+                            </div>
+
+                            <div class="command-item">
+                                <code>zerogit status</code>
+                                <span>inspect state</span>
+                            </div>
+
+                            <div class="command-item">
+                                <code>zerogit commit</code>
+                                <span>create snapshot</span>
+                            </div>
+
+                            <div class="command-item">
+                                <code>zerogit log</code>
+                                <span>view history</span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="large-terminal">
+
+                        <div class="terminal-header">
+
+                            <div class="terminal-dots">
+                                <span class="terminal-dot"></span>
+                                <span class="terminal-dot"></span>
+                                <span class="terminal-dot"></span>
+                            </div>
+
+                            <span class="terminal-title">
+                                zerogit demo
+                            </span>
+
+                        </div>
+
+
+                        <div class="terminal-body">
+
+                            <span class="terminal-line">
+                                <span class="prompt">$</span>
+                                <span class="command">
+                                    zerogit init
+                                </span>
+                            </span>
+
+                            <span class="terminal-line output">
+                                Initialized ZeroGit repository
+                            </span>
+
+                            <br>
+
+                            <span class="terminal-line">
+                                <span class="prompt">$</span>
+                                <span class="command">
+                                    zerogit add test.txt
+                                </span>
+                            </span>
+
+                            <br>
+
+                            <span class="terminal-line">
+                                <span class="prompt">$</span>
+                                <span class="command">
+                                    zerogit status
+                                </span>
+                            </span>
+
+                            <span class="terminal-line output">
+                                On branch
+                                <span class="highlight">main</span>
+                            </span>
+
+                            <span class="terminal-line output">
+                                Changes to be committed:
+                            </span>
+
+                            <span class="terminal-line output">
+                                &nbsp;&nbsp;new file:
+                                test.txt
+                            </span>
+
+                            <br>
+
+                            <span class="terminal-line">
+                                <span class="prompt">$</span>
+                                <span class="command">
+                                    zerogit commit "Initial commit"
+                                </span>
+                            </span>
+
+                            <span class="terminal-line output">
+                                [main
+                                <span class="highlight">abc123</span>]
+                                Initial commit
+                            </span>
+
+                            <br>
+
+                            <span class="terminal-line">
+                                <span class="prompt">$</span>
+                                <span class="command">
+                                    zerogit log
+                                </span>
+                            </span>
+
+                            <span class="terminal-line output">
+                                commit
+                                <span class="highlight">
+                                    abc123
+                                </span>
+                            </span>
+
+                            <span class="terminal-line output">
+                                Author: zeroGit
+                            </span>
+
+                            <span class="terminal-line output">
+                                Initial commit
+                            </span>
+
+                        </div>
+
+                    </div>
+
                 </div>
+
             </div>
+
         </section>
 
-        <!-- Tech Stack -->
-        <section class="section" id="tech-stack">
+
+        <!-- =========================
+             TECH STACK
+        ========================== -->
+
+        <section class="section">
+
             <div class="container">
-                <h2 class="section-title">Tech Stack</h2>
-                <div class="tech-stack">
-                    <span>C++17</span>
-                    <span>Core implementation</span>
+
+                <div class="section-header">
+
+                    <span class="section-label">
+                        // implementation
+                    </span>
+
+                    <h2 class="section-title">
+                        Built around simple primitives.
+                    </h2>
+
+                    <p class="section-description">
+                        ZeroGit uses a small, focused technology stack
+                        to keep the implementation transparent.
+                    </p>
+
                 </div>
+
+
                 <div class="tech-stack">
-                    <span>CMake</span>
-                    <span>Build system</span>
+
+                    <div class="tech">
+                        <strong>C++17</strong>
+                        <span>Core implementation</span>
+                    </div>
+
+                    <div class="tech">
+                        <strong>CMake</strong>
+                        <span>Build system</span>
+                    </div>
+
+                    <div class="tech">
+                        <strong>SHA-1</strong>
+                        <span>Object identification</span>
+                    </div>
+
+                    <div class="tech">
+                        <strong>File Storage</strong>
+                        <span>Local repository data</span>
+                    </div>
+
                 </div>
-                <div class="tech-stack">
-                    <span>SHA-1</span>
-                    <span>Object identification/hashing</span>
-                </div>
-                <div class="tech-stack">
-                    <span>File-based Object Storage</span>
-                    <span>Local repository data</span>
-                </div>
-                <p>
-                    ZeroGit is built with modern C++ practices and focuses on correctness and educational value.
-                    The implementation follows Git's internal design closely to provide an authentic learning experience.
-                </p>
+
             </div>
+
         </section>
 
-        <!-- Roadmap -->
+
+        <!-- =========================
+             ROADMAP
+        ========================== -->
+
         <section class="section" id="roadmap">
+
             <div class="container">
-                <h2 class="section-title">Roadmap</h2>
+
+                <div class="section-header">
+
+                    <span class="section-label">
+                        // roadmap
+                    </span>
+
+                    <h2 class="section-title">
+                        Where ZeroGit is heading.
+                    </h2>
+
+                    <p class="section-description">
+                        The project is evolving toward a more complete
+                        Git-compatible workflow.
+                    </p>
+
+                </div>
+
+
                 <div class="roadmap">
-                    <div class="roadmap-column">
-                        <h3>Current</h3>
-                        <ul>
-                            <li>Core repository operations</li>
-                            <li>Staging (add, add .)</li>
-                            <li>Commits</li>
-                            <li>Status with detailed tracking</li>
+
+                    <!-- Current -->
+
+                    <div class="roadmap-card">
+
+                        <div class="roadmap-header">
+
+                            <h3>Current</h3>
+
+                            <span class="status">
+                                ACTIVE
+                            </span>
+
+                        </div>
+
+                        <ul class="roadmap-list">
+                            <li>Repository operations</li>
+                            <li>Staging and add .</li>
+                            <li>Commits and history</li>
+                            <li>Detailed status</li>
                             <li>Branches and checkout</li>
                             <li>Diff and show</li>
                             <li>Reset</li>
-                            <li>.zerogitignore support</li>
-                            <li>Commit safety checks</li>
+                            <li>.zerogitignore</li>
+                            <li>Commit safety</li>
                             <li>Branch switching protection</li>
                         </ul>
+
                     </div>
-                    <div class="roadmap-column">
-                        <h3>Next</h3>
-                        <ul>
-                            <li>Merge (<code>zerogit merge</code>)</li>
+
+
+                    <!-- Next -->
+
+                    <div class="roadmap-card">
+
+                        <div class="roadmap-header">
+
+                            <h3>Next</h3>
+
+                            <span class="status next">
+                                PLANNED
+                            </span>
+
+                        </div>
+
+                        <ul class="roadmap-list">
+                            <li>Merge</li>
                             <li>More robust branch operations</li>
-                            <li>Additional Git functionality (tag, stash, etc.)</li>
+                            <li>Tags</li>
+                            <li>Stash</li>
                             <li>Improved error handling</li>
+                            <li>Additional Git commands</li>
                         </ul>
+
                     </div>
-                    <div class="roadmap-column">
-                        <h3>Future</h3>
-                        <ul>
-                            <li>Remote support</li>
+
+
+                    <!-- Future -->
+
+                    <div class="roadmap-card">
+
+                        <div class="roadmap-header">
+
+                            <h3>Future</h3>
+
+                            <span class="status future">
+                                EXPLORING
+                            </span>
+
+                        </div>
+
+                        <ul class="roadmap-list">
+                            <li>Remote repositories</li>
                             <li><code>zerogit remote</code></li>
-                            <li><code>zerogit push</code> / <code>zerogit pull</code></li>
+                            <li><code>zerogit push</code></li>
+                            <li><code>zerogit pull</code></li>
                             <li><code>zerogit clone</code></li>
                             <li>Linux and macOS builds</li>
                             <li>GitHub Actions integration</li>
                         </ul>
+
                     </div>
+
                 </div>
+
             </div>
+
         </section>
 
-        <!-- GitHub -->
-        <section class="section" id="github">
+
+        <!-- =========================
+             GITHUB CTA
+        ========================== -->
+
+        <section class="section">
+
             <div class="container">
-                <h2 class="section-title">GitHub</h2>
-                <p>
-                    ZeroGit is built in the open. Explore the source, follow development, and see how Git concepts are implemented from the ground up.
-                </p>
-                <a href="https://github.com/akarshb23/zeroGit" class="btn btn-primary" target="_blank">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-github" viewBox="0 0 16 16">
-                        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.22-.82 2.22-.82.44 1.1.08 1.92.08 2.12 0 1.1.51 1.28.82 2.15.33.64.55 1.48.55 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-                    </svg>
-                    View Source on GitHub
-                </a>
+
+                <div class="github-cta">
+
+                    <div class="github-cta-content">
+
+                        <span class="section-label">
+                            // open source
+                        </span>
+
+                        <h2>
+                            Explore ZeroGit.
+                        </h2>
+
+                        <p>
+                            Dive into the source code, explore the
+                            implementation, follow development, and
+                            experiment with Git internals yourself.
+                        </p>
+
+                        <a
+                            href="https://github.com/akarshb23/zeroGit"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn btn-primary"
+                        >
+                            View Source on GitHub ↗
+                        </a>
+
+                    </div>
+
+                </div>
+
             </div>
+
         </section>
 
-        <!-- Contributions -->
-        <section class="section" id="contributions">
-            <div class="container">
-                <h2 class="section-title">Contributions</h2>
-                <p>
-                    Contributions, testing, feedback, and ideas are welcome! Whether it's bug fixes,
-                    documentation improvements, or feature suggestions, feel free to open an issue or submit a pull request.
-                </p>
-                <p>
-                    <strong>Please note:</strong> This project is intended for educational purposes.
-                    For production use, consider using <a href="https://git-scm.com/" target="_blank">Git</a> directly.
-                </p>
-            </div>
-        </section>
     </main>
 
-    <footer class="footer">
+
+    <!-- =========================
+         FOOTER
+    ========================== -->
+
+    <footer>
+
         <div class="container">
-            <div>
-                <h3>ZeroGit</h3>
-                <p>Built from scratch with ❤️ in C++</p>
+
+            <div class="footer-inner">
+
+                <div>
+                    <span class="footer-logo">
+                        ZeroGit
+                    </span>
+
+                    <span>
+                        &nbsp;·&nbsp; Lightweight Git implementation
+                    </span>
+                </div>
+
+                <div class="footer-links">
+
+                    <a href="#features">
+                        Features
+                    </a>
+
+                    <a href="#architecture">
+                        Architecture
+                    </a>
+
+                    <a href="#roadmap">
+                        Roadmap
+                    </a>
+
+                    <a
+                        href="https://github.com/akarshb23/zeroGit"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        GitHub ↗
+                    </a>
+
+                </div>
+
+                <div>
+                    © 2026 ZeroGit
+                </div>
+
             </div>
-            <div>
-                <p>
-                    <a href="#features">Features</a> |
-                    <a href="#how-it-works">How It Works</a> |
-                    <a href="#roadmap">Roadmap</a> |
-                    <a href="https://github.com/akarshb23/zeroGit" target="_blank">GitHub</a>
-                </p>
-            </div>
-            <div>
-                <p>&copy; 2026 ZeroGit. All rights reserved.</p>
-            </div>
+
         </div>
+
     </footer>
+
 </body>
 </html>
